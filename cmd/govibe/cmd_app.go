@@ -14,7 +14,7 @@ import (
 )
 
 // serve and migrate run the application, so they live in the application binary
-// (its embedded env.yml, migrations and assets are not the tool's to read). The
+// (its settings, embedded migrations and assets are not the tool's to read). The
 // tool keeps the muscle memory and delegates: `govibe serve` is
 // `go run -tags govibe_dev . serve` in the project root, one boot path for both. The
 // dev tag compiles the dev tools in (the panel, the graph, the MCP server); a

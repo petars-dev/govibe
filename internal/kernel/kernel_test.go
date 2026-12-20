@@ -23,6 +23,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/sirupsen/logrus"
 
+	"github.com/petars-dev/govibe/config"
 	"github.com/petars-dev/govibe/internal/routeinfo"
 	"github.com/petars-dev/govibe/web"
 )
@@ -716,5 +717,27 @@ func TestFrameworkVersionShowsALocalReplace(t *testing.T) {
 	deps[1] = &debug.Module{Path: module, Version: "v0.0.0", Replace: &debug.Module{Path: "../.."}}
 	if got := frameworkVersion(deps, module); got != "v0.0.0 (replaced by ../..)" {
 		t.Errorf("a local checkout: %q", got)
+	}
+}
+
+func TestConfigFlag(t *testing.T) {
+	path := filepath.Join(isolate(t), "settings.yaml")
+	t.Setenv("SHOP_TOKEN", "")
+	app := App{Settings: config.Settings{config.RequiredString("shop.token", "SHOP_TOKEN")}}
+	run := func(args ...string) error { return Run(context.Background(), app, args, io.Discard, io.Discard) }
+	if err := run("inspect", "--json"); err != nil {
+		t.Fatal(err)
+	}
+	if err := run("--config", path, "routes"); !errors.Is(err, os.ErrNotExist) {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte("shop: {token: ok}"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := run("--config="+path, "routes"); err != nil {
+		t.Fatal(err)
+	}
+	if err := run("routes"); err == nil || !strings.Contains(err.Error(), "shop.token") {
+		t.Fatal(err)
 	}
 }

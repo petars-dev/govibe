@@ -2,7 +2,12 @@ package generate
 
 import (
 	"fmt"
+	"github.com/petars-dev/govibe/internal/settingsdecl"
+	"go/ast"
 	"go/format"
+	"go/parser"
+	"go/token"
+	"io/fs"
 	"regexp"
 	"sort"
 	"strconv"
@@ -46,9 +51,9 @@ func Config(p *Project, o Options) (*Result, error) {
 	}
 	switch {
 	case tree == nil:
-		r.note("env.yml declares no %q section yet: add one (keys as ${ENV:default} placeholders), then add the fields to config.Config", section)
+		r.note("declare the %q section in App.Settings, then add its fields to config.Config", section)
 	default:
-		r.note("%d keys of the %q section of %s are bound; keep the struct and the file in step", len(leaves), section, file)
+		r.note("%d keys of the %q section of %s are bound; keep the struct and App.Settings in step", len(leaves), section, file)
 	}
 	r.note("read it in the wiring: cfg, err := config.Load(rt.Config)")
 	return r, nil
@@ -57,6 +62,9 @@ func Config(p *Project, o Options) (*Result, error) {
 // configSection reads the section from the last settings file of the profile that
 // declares it; nil when none does.
 func (p *Project) configSection(section string) (map[string]any, string) {
+	if tree := p.declaredSection(section); len(tree) > 0 {
+		return tree, "App.Settings"
+	}
 	files := p.Profile.Config
 	for i := len(files) - 1; i >= 0; i-- {
 		b, err := p.read(files[i])
@@ -72,6 +80,65 @@ func (p *Project) configSection(section string) (map[string]any, string) {
 		}
 	}
 	return nil, ""
+}
+
+type declaredType string
+
+// Read the root wiring and config package without executing the app or copying values.
+func (p *Project) declaredSection(section string) map[string]any {
+	tree := map[string]any{}
+	for _, pattern := range []string{"*.go", "config/*.go"} {
+		files, _ := fs.Glob(p.fsys, pattern)
+		for _, file := range files {
+			if strings.HasSuffix(file, "_test.go") {
+				continue
+			}
+			src, err := p.read(file)
+			if err != nil {
+				continue
+			}
+			f, err := parser.ParseFile(token.NewFileSet(), file, src, parser.SkipObjectResolution)
+			if err != nil {
+				continue
+			}
+			imports := map[string]string{}
+			for _, imp := range f.Imports {
+				path, _ := strconv.Unquote(imp.Path.Value)
+				if path != p.Framework+"/config" {
+					continue
+				}
+				name := "config"
+				if imp.Name != nil {
+					name = imp.Name.Name
+				}
+				imports[name] = path
+			}
+			ast.Inspect(f, func(n ast.Node) bool {
+				call, ok := n.(*ast.CallExpr)
+				if !ok {
+					return true
+				}
+				key, _, typ := settingsdecl.Read(call, imports, p.Framework)
+				tail, ok := strings.CutPrefix(key, section+".")
+				if !ok {
+					return true
+				}
+				m := tree
+				parts := strings.Split(tail, ".")
+				for _, k := range parts[:len(parts)-1] {
+					sub, ok := m[k].(map[string]any)
+					if !ok {
+						sub = map[string]any{}
+						m[k] = sub
+					}
+					m = sub
+				}
+				m[parts[len(parts)-1]] = declaredType(typ)
+				return false
+			})
+		}
+	}
+	return tree
 }
 
 // leaf is one scalar key of the section, as a struct field.
@@ -125,6 +192,9 @@ func fieldName(key string) string {
 // goType is the Go type of a value as env.yml writes it (a placeholder's default decides),
 // and a sample value of that type as a Go literal.
 func goType(v any) (string, string) {
+	if typ, ok := v.(declaredType); ok {
+		return string(typ), map[declaredType]string{"string": `"x"`, "int": "7", "bool": "true", "float64": "7.5"}[typ]
+	}
 	s := fmt.Sprint(v)
 	if m := placeholderRe.FindStringSubmatch(strings.TrimSpace(s)); m != nil {
 		s = m[1]

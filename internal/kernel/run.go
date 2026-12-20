@@ -49,6 +49,18 @@ func Main(app App) {
 // of the app's own commands. It is what Main calls, and what tests and tooling call with their own
 // writers.
 func Run(ctx context.Context, app App, args []string, out, errOut io.Writer) error {
+	if len(args) > 0 && (args[0] == "--config" || strings.HasPrefix(args[0], "--config=")) {
+		flags := flag.NewFlagSet("config", flag.ContinueOnError)
+		flags.SetOutput(errOut)
+		flags.StringVar(&app.ConfigFile, "config", "", "settings file")
+		if err := flags.Parse(args); err != nil {
+			return err
+		}
+		if app.ConfigFile == "" {
+			return errors.New("--config requires a path")
+		}
+		args = flags.Args()
+	}
 	name := "serve"
 	switch {
 	case len(args) > 0 && (args[0] == "-h" || args[0] == "--help"):
@@ -103,12 +115,12 @@ func Run(ctx context.Context, app App, args []string, out, errOut io.Writer) err
 
 // usage lists the built-in commands and the app's.
 func usage(ctx context.Context, app App, out io.Writer) error {
-	b, err := Build(ctx, app, Options{Quiet: true})
+	b, err := Build(ctx, app, Options{Quiet: true, Inspect: true})
 	if err != nil {
 		return err
 	}
 	defer b.Close()
-	fmt.Fprintf(out, "usage: %s <command> [flags]\n\ncommands:\n", strings.TrimSpace(app.Name+" "))
+	fmt.Fprintf(out, "usage: %s [--config FILE] <command> [flags]\n\ncommands:\n", strings.TrimSpace(app.Name+" "))
 	fmt.Fprintln(out, "  serve [--no-schedule]   run the HTTP server and the scheduler (the default)")
 	fmt.Fprintln(out, "  migrate up|down|status  apply, roll back or list database migrations")
 	fmt.Fprintln(out, "  routes                  list the routes and who registered them, with no database")

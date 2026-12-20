@@ -1,13 +1,11 @@
-// Package config binds this application's own settings, the "shop" section of
-// env.yml, to a struct. Declare a key in env.yml, add its field here (the yaml tag is
-// the key) and read it through Load.
+// Package config binds the "shop" settings declared in App.Settings.
 package config
 
 import (
 	govibeconfig "github.com/petars-dev/govibe/config"
 )
 
-// Config is the "shop" section of env.yml.
+// Config is the "shop" section of the configuration.
 type Config struct {
 	Greeting string `yaml:"greeting"`
 	PageSize int    `yaml:"page_size"`
@@ -18,7 +16,7 @@ type Config struct {
 }
 
 // Load reads the section from the loaded configuration: config.Load(rt.Config). A
-// section env.yml does not declare yet leaves the zero value.
+// section without declarations leaves the zero value.
 func Load(cfg govibeconfig.Config) (Config, error) {
 	var out Config
 	if _, ok := cfg.Get("shop"); !ok {

@@ -42,7 +42,7 @@ Names may be written as order, rate-limit, rateLimit or RateLimit; a command is 
   go tool govibe make resource order                  # the slice: migration, storage/orderstore, business/services/orders, controllers/orders.go, GET /api/orders[/{id}]
   go tool govibe make command items:prune --schedule "0 3 * * *" --short "Delete archived items"
   go tool govibe make migration add_status_to_orders
-  go tool govibe make config                           # config/config.go bound to the "<app>" section of env.yml
+  go tool govibe make config                           # config/config.go bound to the "<app>" section of App.Settings
   go tool govibe make spec payments                    # docs/specs/SPEC_PAYMENTS.md with the required sections`,
 }
 
@@ -111,9 +111,9 @@ var makeKinds = func() []*cobra.Command {
 				o.Schedule, _ = c.Flags().GetString("schedule")
 				o.Short, _ = c.Flags().GetString("short")
 			}),
-		kind("config", "", "A typed config package bound to the app's own section of env.yml",
+		kind("config", "", "A typed config package bound to the app's own section of App.Settings",
 			func(c *cobra.Command) {
-				c.Flags().String("section", "", "the env.yml section to bind (default: the app's name)")
+				c.Flags().String("section", "", "the settings section to bind (default: the app's name)")
 			},
 			func(c *cobra.Command, o *generate.Options) { o.Section, _ = c.Flags().GetString("section") }),
 		kind("spec", "<name>", "A spec in docs/specs with the sections the rules require", nil, nil),

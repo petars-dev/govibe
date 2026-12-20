@@ -4,7 +4,7 @@ A GoVibe application: a module of its own that imports the framework (`[[.Framew
 application code. Update this document when the structure changes; every route is named here.
 
 ## What it declares
-`main.go` hands the framework what the app contributes and the framework runs it: the settings in `env.yml` (embedded),
+`main.go` hands the framework what the app contributes and the framework runs it: the settings declared in Go (optional overrides in `env.yml`),
 the migrations in `storage/migrations` (embedded), the static files in `assets` (embedded), the routes in
 `routes/routes.go` and the commands in `routes/console.go`. `main.go` never boots anything itself.
 

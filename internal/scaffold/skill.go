@@ -65,18 +65,18 @@ var skillBlock = BlockStart + `
 <!-- Rendered by the framework from the rules it enforces. govibe upgrade rewrites this block; everything after the end marker is yours. -->
 
 ## What this is
-A GoVibe application: a Go module that depends on the framework (` + "`[[.FrameworkModule]]`" + `) and contains only application code. ` + "`main.go`" + ` is a declaration, ` + "`govibe.Main(newApp())`" + `: it hands the framework the embedded settings, migrations and assets, the routes and the commands, and the framework boots and runs it. The framework never imports the app.
+A GoVibe application: a Go module that depends on the framework (` + "`[[.FrameworkModule]]`" + `) and contains only application code. ` + "`main.go`" + ` is a declaration, ` + "`govibe.Main(newApp())`" + `: it hands the framework the settings declarations, embedded migrations and assets, the routes and the commands, and the framework boots and runs it. The framework never imports the app.
 
 ## Stack
 - templ for type-safe server-rendered HTML (` + "`go tool templ generate`" + ` after editing a .templ file).
 - htmx 2, served by the framework at ` + "`/_govibe/static/htmx.min.js`" + ` (` + "`web.HTMXScript()`" + ` renders the tag): interactivity without node or npm.
 - chi v5 router with middleware and subroutes; the framework builds the router around ` + "`routes.Register`" + `.
 - goose v3 SQL migrations under storage/migrations/sql, embedded; sqlx over database/sql with the mysql driver (MariaDB compatible).
-- One binary: assets, templates, settings and migrations are embedded. No external runtime files.
+- One binary: assets, templates and migrations are embedded. Runtime settings are optional.
 
 ## Layout
 - ` + "`main.go`" + `: the declaration, nothing else (keep it under 30 lines). ` + "`main_test.go`" + ` boots it with ` + "`govibetest.Boot`" + `.
-- ` + "`env.yml`" + `: this app's settings, in the project root, embedded by main.go and layered over the framework's defaults. ` + "`govibe.yml`" + `: the project profile and the manifest of managed files.
+- ` + "`env.yml`" + `: optional runtime overrides beside the binary or in the development project root. Keep secrets out of Git. ` + "`govibe.yml`" + `: the project profile and the manifest of managed files.
 - ` + "`routes/routes.go`" + ` (HTTP, ` + "`routes.Register`" + `) and ` + "`routes/console.go`" + ` (CLI commands and their schedules, ` + "`routes.Console`" + `): the wiring layer. Construct dependencies here (stores, services) and hand them to controllers and commands; nothing else constructs anything.
 - controllers: thin HTTP adapters that parse the request, call a business action or service and render a view or JSON.
 - commands: thin CLI adapters with the same rule (a command is the CLI twin of a controller).
@@ -88,7 +88,7 @@ A GoVibe application: a Go module that depends on the framework (` + "`[[.Framew
 [[RULES]]
 ### Other constraints
 - Controllers and commands hold no business logic; business logic and storage import nothing from the framework (they stay testable without it).
-- All settings live in ` + "`env.yml`" + ` as ` + "`${ENV:default}`" + ` placeholders resolved from the process environment: no ad-hoc environment reads in code. Your own keys go under a name of your own and are read through the runtime (` + "`rt.Config.Get(\"[[.Name]].key\")`" + `, ` + "`rt.Config.Unmarshal(\"[[.Name]]\", &cfg)`" + `). The framework's keys (` + "`server.*`" + `, ` + "`database.*`" + `, ` + "`scheduler.*`" + `, ` + "`dev.*`" + `) are documented in "GoVibe: Configuration" under /dev/docs.
+- Declare keys and defaults in App.Settings with config.String, RequiredString, Bool, Int or Float64. Nonempty environment variables override literal env.yml values, which override defaults. Your own keys go under a name of your own and are read through the runtime (` + "`rt.Config.Get(\"[[.Name]].key\")`" + `, ` + "`rt.Config.Unmarshal(\"[[.Name]]\", &cfg)`" + `). The framework's keys (` + "`server.*`" + `, ` + "`database.*`" + `, ` + "`scheduler.*`" + `, ` + "`dev.*`" + `) are documented in "GoVibe: Configuration" under /dev/docs.
 - Registration (` + "`routes.Register`" + `, ` + "`routes.Console`" + `) must not open connections or read secrets: tooling calls it with no database to list what exists (rt.DB is nil then).
 - Never register a route under /dev or /_govibe: the framework owns those prefixes, and the app fails to boot if it does. Links to /dev pages sit inside ` + "`web.IfDev`" + `, so a production build shows none.
 - Every route is named in a doc as ` + "`GET /path`" + ` (docs/public/ARCHITECTURE.md), every command in backticks (or as typed, ` + "`./[[.Name]] name`" + `); the graph reports the rest.
@@ -129,7 +129,7 @@ This section is yours: the framework never rewrites it. Replace it with what an 
 The app starts as the Hello GoVibe demo, plain application code in the usual layers:
 - UI: ` + "`GET /`" + ` renders a templ page with a button that triggers htmx to call ` + "`GET /hello`" + `.
 - API: ` + "`GET /api/hello`" + ` returns JSON ` + "`{\"message\":\"Hello GoVibe!\"}`" + `.
-- Assets, settings and migrations embedded: the app runs as one binary, and a build without the govibe_dev tag links no dev tooling.
+- Assets and migrations embedded: the app runs as one binary, and a build without the govibe_dev tag links no dev tooling.
 
 ### Starting your own app
 Delete the demo's files: [[.DemoDeletable]]. Keep the .gitkeep files in assets/static and assets/templates (the embed patterns need something to match). Then replace the three routes in ` + "`routes/routes.go`" + ` with your own, replace TestHelloGoVibe in ` + "`main_test.go`" + `, which asserts the demo, and update ` + "`docs/public/ARCHITECTURE.md`" + `. Nothing else refers to the demo. Then delete this list.

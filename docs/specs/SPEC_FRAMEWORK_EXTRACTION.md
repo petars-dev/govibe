@@ -1204,7 +1204,7 @@ findings, with the `DevTools` field absent from its `main.go`: the demo does not
 | D10 Scaffold engine | templates embedded in the tool | template repository, or `gonew` |
 | D11 WorkOS | out of core; optional add-on later | stays in core |
 | D12 Generators | Phase 6, after the scaffold and the gate are solid | Phase 5, with the scaffold |
-| D13 `env.yml` | **Decided by the owner:** project root, embedded by `main.go`, values resolved from the process environment through `${ENV:default}`, as today; no override file | none (an override file or an `env.yml` beside the binary was considered and rejected) |
+| D13 `env.yml` (superseded in v0.2.0 by App.Settings, external env.yml and environment overrides, see CONFIGURATION.md) | **Decided by the owner:** project root, embedded by `main.go`, values resolved from the process environment through `${ENV:default}`, as today; no override file | none (an override file or an `env.yml` beside the binary was considered and rejected) |
 | D14 Scheduler engine | own runner over the `robfig/cron/v3` parser; five-field cron, no seconds | `gocron` v2 as the engine; seconds field |
 | D15 Where commands are wired | `routes/console.go`, with thin command bodies in `commands/` (a layer with the controllers' rules) | commands declared in `main.go`, or in a separate `app/` package |
 | D16 Default graph scope | `app`, remembered per browser; `framework` and `all` one switch away | `all` by default |

@@ -15,7 +15,7 @@ From the framework repository: `make dev`. In this directory: `go run -tags govi
 ## Done criteria
 - UI: `/` renders a templ page with a button that triggers htmx to call `/hello`.
 - API: `/api/hello` returns JSON `{"message":"Hello GoVibe!"}`.
-- Assets, settings and migrations are embedded: the app is one binary.
+- Assets and migrations are embedded. An optional env.yml beside the executable supplies runtime overrides.
 - A build without the `govibe_dev` tag links no dev tooling and serves nothing under `/dev`.
 
 ## To start your own app

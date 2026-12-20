@@ -21,6 +21,7 @@ import (
 	"github.com/cayleygraph/quad"
 
 	"github.com/petars-dev/govibe/internal/profile"
+	"github.com/petars-dev/govibe/internal/settingsdecl"
 )
 
 const (
@@ -72,9 +73,10 @@ type codeIndex struct {
 	typesByKey  map[string]*typeInfo // "dir\x00Name"
 
 	// Facts, in source order and deduplicated.
-	extImports []refSite  // imports of packages outside the module, with where each is written: name is the import path
-	refs       []refSite  // pkg.Name references into other module packages
-	typeRefs   []refSite  // the same, in signatures and type declarations (not in bodies): where a type of another package is named
+	extImports []refSite // imports of packages outside the module, with where each is written: name is the import path
+	refs       []refSite // pkg.Name references into other module packages
+	typeRefs   []refSite // the same, in signatures and type declarations (not in bodies): where a type of another package is named
+	settings   []cfgKey
 	cfgChains  []cfgChain // cfg.A.B selector chains
 	envReads   []envRead  // os.Getenv("X") / os.LookupEnv("X")
 	cfgCalls   []cfgCall  // config.Get("a.b") / config.Unmarshal("a.b", ...), or the same methods on a config value (rt.Config.Get)
@@ -755,6 +757,12 @@ func configReceiver(x ast.Expr) bool {
 }
 
 func (c *collector) call(call *ast.CallExpr) {
+	if c.ci.mods != nil {
+		if key, env, _ := settingsdecl.Read(call, c.imps, c.ci.mods.framework); key != "" {
+			c.ci.settings = append(c.ci.settings, cfgKey{key: key, env: env, file: c.file, line: c.site(call.Pos()).line, origin: OriginApp, declared: true, sensitive: sensitiveRe.MatchString(key) || sensitiveRe.MatchString(env)})
+			return
+		}
+	}
 	sel, ok := call.Fun.(*ast.SelectorExpr)
 	if !ok {
 		return

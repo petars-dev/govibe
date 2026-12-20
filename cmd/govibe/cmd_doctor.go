@@ -350,11 +350,8 @@ func checkEmbeds(root string, prof profile.Profile, doc *routeinfo.Inspect) []di
 			ds = append(ds, diag{"warn", "embeds", fmt.Sprintf("%s holds %d %s but App.Migrations is nil: they never run", prof.Migrations, n, plural(n, "migration", "migrations"))})
 		}
 	}
-	if !doc.App.Contributes.Config {
-		ds = append(ds, diag{"warn", "embeds", "App.Config is nil: env.yml is not embedded, the framework's defaults alone apply"})
-	}
 	if len(ds) == 0 {
-		ds = append(ds, diag{"ok", "embeds", "the settings, the migrations and the static files are handed to the framework"})
+		ds = append(ds, diag{"ok", "embeds", "the migrations and the static files are handed to the framework"})
 	}
 	return ds
 }

@@ -1,6 +1,4 @@
-// Package config loads the layered configuration: the framework's defaults
-// (defaults.yml, embedded here), then the application's env.yml, with
-// `${ENV:default}` placeholders resolved from the process environment.
+// Package config resolves declared settings from defaults, YAML and environment variables.
 package config
 
 import (
@@ -77,6 +75,7 @@ type Config struct {
 	raw map[string]any
 }
 
+// Load is the legacy filesystem loader. New applications use Settings.Resolve.
 // Load merges the framework defaults with the env.yml held by app and resolves
 // the result from the process environment. app is the application's embedded
 // file system (its root holds env.yml), or nil for the defaults alone.

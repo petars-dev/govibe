@@ -45,7 +45,7 @@ func runInspect(ctx context.Context, app App, args []string, out io.Writer) erro
 	if !*asJSON {
 		return errors.New("inspect: only --json is supported")
 	}
-	b, err := Build(ctx, app, Options{Quiet: true})
+	b, err := Build(ctx, app, Options{Quiet: true, Inspect: true})
 	if err != nil {
 		return err
 	}
@@ -66,7 +66,7 @@ func (b *Built) Inspect() Inspect {
 	doc := Inspect{Schema: InspectSchema, Go: runtime.Version()}
 	doc.App.Name = b.App.Name
 	doc.App.Contributes = routeinfo.InspectContributes{
-		Config: b.App.Config != nil, Migrations: b.App.Migrations != nil, Assets: b.App.Assets != nil,
+		Config: b.App.Config != nil || b.App.Settings != nil || b.App.ConfigFile != "", Migrations: b.App.Migrations != nil, Assets: b.App.Assets != nil,
 		Routes: b.App.Routes != nil, Commands: b.App.Commands != nil, Shutdown: b.App.Shutdown != nil,
 		DevTools: b.App.DevTools != nil,
 	}

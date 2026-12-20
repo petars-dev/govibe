@@ -27,6 +27,17 @@ the settings in `config/defaults.yml`). Everything under `internal/` can change 
    crossed are printed. `--dry-run` shows the plan first.
 
 ## Unreleased
+No further changes yet.
+
+## v0.2.0
+- New apps read optional external `env.yml` beside the executable. Use `--config FILE` before the command to select another file.
+  Nonempty environment variables override literal YAML values. Declare app keys and defaults in `App.Settings` using
+  `config.Settings`, for example `config.String("shop.currency", "SHOP_CURRENCY", "EUR")`. See GoVibe Configuration.
+- Existing apps using `App.Config` keep their embedded settings until migrated. Remove the embed directive, filesystem variable,
+  embed import and Config assignment together. Move placeholder bindings into Go, replace placeholders with plain values or omit them,
+  and remove env.yml from Git tracking. Unknown keys fail startup. The managed Makefile and SKILL.md change on upgrade.
+
+## v0.1.2
 - **Go 1.26 or newer.** `go tool govibe check` exited on Go 1.27 with `internal error: package "embed" without types was imported from ...`:
   golang.org/x/tools before v0.50 cannot read Go 1.27's export data. The framework now requires x/tools v0.52.0, which needs Go 1.26, so the
   framework's `go` line (and the one `govibe new` writes) is `1.26.0`. To do: bump as usual; `go mod tidy` raises the app's `go` line to `1.26.0`.

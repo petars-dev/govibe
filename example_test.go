@@ -2,9 +2,9 @@ package govibe_test
 
 import (
 	"context"
+	"github.com/petars-dev/govibe/config"
 	"net/http"
 	"os"
-	"testing/fstest"
 
 	"github.com/go-chi/chi/v5"
 
@@ -15,14 +15,9 @@ import (
 // framework boots and runs it. Routes receives a router that already carries the standard
 // middleware and the asset mounts; Commands declares the CLI commands, some of them scheduled.
 func Example() {
-	// In an app the settings are the embedded env.yml next to main.go:
-	//
-	//	//go:embed env.yml
-	//	var configFS embed.FS
-	configFS := fstest.MapFS{"env.yml": {Data: []byte("shop:\n  currency: ${SHOP_CURRENCY:EUR}\n")}}
 	app := govibe.App{
-		Name:   "shop",
-		Config: configFS,
+		Name:     "shop",
+		Settings: config.Settings{config.String("shop.currency", "SHOP_CURRENCY", "EUR")},
 		Routes: func(rt *govibe.Runtime, r chi.Router) error {
 			r.Get("/api/hello", func(w http.ResponseWriter, _ *http.Request) {
 				_, _ = w.Write([]byte(`{"message":"Hello GoVibe!"}`))

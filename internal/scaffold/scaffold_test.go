@@ -74,7 +74,7 @@ func TestRenderProducesTheGeneratedTree(t *testing.T) {
 	if n := strings.Count(main, "\n"); n >= 30 {
 		t.Errorf("main.go has %d lines, want under 30", n)
 	}
-	for _, want := range []string{`Name:       "shop",`, `"github.com/acme/shop/routes"`, "Commands:   routes.Console,", "//go:embed env.yml"} {
+	for _, want := range []string{`Name:       "shop",`, `"github.com/acme/shop/routes"`, "Commands:   routes.Console,"} {
 		if !strings.Contains(main, want) {
 			t.Errorf("main.go lacks %q:\n%s", want, main)
 		}
@@ -91,6 +91,9 @@ func TestRenderProducesTheGeneratedTree(t *testing.T) {
 	}
 	if strings.Contains(gomod, "replace") {
 		t.Errorf("go.mod has a replace without --replace:\n%s", gomod)
+	}
+	if strings.Contains(string(tree["main.go"]), "go:embed env.yml") {
+		t.Fatal("runtime settings embedded")
 	}
 	if env := string(tree["env.yml"]); strings.Contains(env, "\ndatabase:") || strings.Contains(env, "mail") {
 		t.Errorf("env.yml of the default variant:\n%s", env)
@@ -228,7 +231,7 @@ func TestCheckManagedReportsEditsAndLosses(t *testing.T) {
 func TestTheMariaDBVariantDeclaresTheDatabase(t *testing.T) {
 	tree := render(t, Options{Module: mod, DB: DBMariaDB})
 	env := string(tree["env.yml"])
-	if !strings.Contains(env, "\ndatabase:\n") || !strings.Contains(env, "dsn: ${MARIADB_DSN:}") || !strings.Contains(env, "type: ${DATABASE_TYPE:mysql}") {
+	if !strings.Contains(env, "\ndatabase:\n") || !strings.Contains(env, "dsn: \"\"") || !strings.Contains(env, "type: mysql") {
 		t.Errorf("env.yml:\n%s", env)
 	}
 }

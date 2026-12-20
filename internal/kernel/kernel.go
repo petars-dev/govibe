@@ -28,7 +28,9 @@ import (
 // App declares what an application contributes. Every field is optional.
 type App struct {
 	Name       string                                // logs and tooling titles
-	Config     fs.FS                                 // its root holds env.yml, merged over the framework defaults
+	Settings   config.Settings                       // app keys, environment bindings and defaults
+	ConfigFile string                                // explicit file, required when set
+	Config     fs.FS                                 // legacy embedded env.yml (exclusive with Settings and ConfigFile)
 	Migrations fs.FS                                 // holds sql/*.sql (goose)
 	Assets     fs.FS                                 // static files, served at /assets/*
 	Routes     func(rt *Runtime, r chi.Router) error // the app's HTTP surface
@@ -71,6 +73,7 @@ type Command struct {
 
 // Options say which parts of the boot sequence run.
 type Options struct {
+	Inspect bool   // allow offline inspection without deployment secrets
 	DB      bool   // open the database pool when a DSN is configured
 	Migrate bool   // and bring the schema up to date (needs DB)
 	Dev     bool   // mount the dev tools, when they are compiled in and the environment is not production
@@ -126,7 +129,7 @@ var reservedPrefixes = []string{"/dev", "/_govibe"}
 // openRuntime is steps 1 to 3 of the boot: configuration (loaded once), logging,
 // and the one database pool with its migrations. The caller owns the closers.
 func openRuntime(ctx context.Context, app App, opt Options) (*Runtime, []func() error, error) {
-	cfg, err := config.Load(app.Config)
+	cfg, err := loadConfig(app, opt.Inspect)
 	if err != nil {
 		return nil, nil, fmt.Errorf("config: %w", err)
 	}

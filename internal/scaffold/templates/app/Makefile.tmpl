@@ -3,7 +3,6 @@
 # go.mod through `go tool`, so everyone runs the same versions.
 SHELL := /bin/bash
 APP_NAME := [[.Name]]
-PORT ?= 8080
 DEV_TAGS := govibe_dev
 
 .PHONY: dev run build templ test test-dev check graph air air-build tidy
@@ -11,11 +10,11 @@ DEV_TAGS := govibe_dev
 # The app with the dev tools compiled in: the panel at /dev, the graph, the docs, the
 # database explorer, the scheduler page and the MCP server.
 dev: templ
-	APP_ENV=dev LOG_LEVEL=debug PORT=$(PORT) go run -tags $(DEV_TAGS) .
+	APP_ENV=dev LOG_LEVEL=debug go run -tags $(DEV_TAGS) .
 
 # The app as a production build runs: no dev tag, nothing under /dev.
 run: templ
-	PORT=$(PORT) go run .
+	go run . $(if $(wildcard env.yml),--config env.yml)
 
 # One binary, built the way a deployment builds it.
 build: templ

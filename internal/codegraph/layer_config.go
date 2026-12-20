@@ -104,7 +104,7 @@ func buildConfigIndex(w *world, ci *codeIndex) (*configIndex, error) {
 		envByName: map[string]*envInfo{},
 		groups:    map[string]bool{},
 	}
-	if len(w.configStats()) == 0 {
+	if len(w.configStats()) == 0 && len(ci.settings) == 0 {
 		// No settings file: the layer is skipped and writes nothing, so nothing may resolve
 		// against keys it does not have (the framework's, from the manifest, included).
 		return cx, nil
@@ -138,6 +138,19 @@ func buildConfigIndex(w *world, ci *codeIndex) (*configIndex, error) {
 		}
 	}
 
+	// A deployment override never becomes a declared default.
+	for _, k := range ci.settings {
+		cx.keyByPath[k.key] = &k
+		if k.env != "" {
+			e := cx.env(k.env)
+			e.origin, e.declared, e.seen = OriginApp, true, true
+			e.sensitive = e.sensitive || k.sensitive
+		}
+		for path := k.key; strings.Contains(path, "."); {
+			path = path[:strings.LastIndexByte(path, '.')]
+			cx.groups[path] = true
+		}
+	}
 	goToKey, keyToGo, fieldGroups := configFields(ci)
 	if mf := w.x.opts.Manifest; mf != nil {
 		// The framework's typed Config: a chain `cfg.Server.Port` reads `server.port`.
@@ -390,7 +403,12 @@ func (configLayer) build(ctx context.Context, w *world) (*layerOutput, error) {
 	if err != nil {
 		return nil, err
 	}
-	if len(w.configStats()) == 0 {
+	ci, err := w.code()
+	if err != nil {
+		return nil, fmt.Errorf("code index: %w", err)
+	}
+
+	if len(w.configStats()) == 0 && len(ci.settings) == 0 {
 		// Not the same as a file with no settings in it: with nothing to read, a rule
 		// about declared settings has not looked, and must not read as clean.
 		return &layerOutput{
@@ -402,11 +420,6 @@ func (configLayer) build(ctx context.Context, w *world) (*layerOutput, error) {
 	if err != nil {
 		return nil, err
 	}
-	ci, err := w.code()
-	if err != nil {
-		return nil, fmt.Errorf("code index: %w", err)
-	}
-
 	set := newQuadSet("config")
 	for _, k := range cx.keys {
 		id := cfgID(k.key)

@@ -165,6 +165,9 @@ func schemaFromConfig(root string) (func(context.Context) (*dbexplorer.Snapshot,
 		// framework defaults) still has MARIADB_DSN from the environment.
 		cfg, err = config.Load(nil)
 	}
+	if dsn := os.Getenv("MARIADB_DSN"); dsn != "" {
+		cfg.Database.MariaDB.DSN = dsn
+	}
 	if err != nil || cfg.Database.MariaDB.DSN == "" {
 		return nil, nil, ""
 	}

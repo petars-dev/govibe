@@ -2,13 +2,10 @@
 // hands the framework what it contributes (its settings, migrations, static files,
 // routes and commands) and the framework runs it.
 //
-//	//go:embed env.yml
-//	var configFS embed.FS
-//
 //	func main() {
 //		govibe.Main(govibe.App{
 //			Name:       "shop",
-//			Config:     configFS,
+//			Settings: config.Settings{config.String("shop.currency", "SHOP_CURRENCY", "EUR")},
 //			Migrations: migrations.FS,
 //			Assets:     assets.FS,
 //			Routes:     routes.Register,
@@ -35,7 +32,9 @@ import (
 // App declares what an application contributes. Every field is optional.
 //
 //	Name       string                                // logs and tooling titles
-//	Config     fs.FS                                 // its root holds env.yml, merged over the framework defaults
+//	Settings   config.Settings                       // app keys, environment bindings and defaults
+//	ConfigFile string                                // explicit file, required when set
+//	Config     fs.FS                                 // legacy embedded env.yml (exclusive with Settings and ConfigFile)
 //	Migrations fs.FS                                 // holds sql/*.sql (goose)
 //	Assets     fs.FS                                 // static files, served at /assets/*
 //	Routes     func(rt *Runtime, r chi.Router) error // the app's HTTP surface

@@ -28,13 +28,10 @@ follows and what to delete to start your own. Inside the app the tool runs as `g
 
 ## What an app looks like
 ```go
-//go:embed env.yml
-var configFS embed.FS
-
 func main() {
 	govibe.Main(govibe.App{
 		Name:       "shop",
-		Config:     configFS,         // env.yml, layered over the framework's defaults
+		Settings: config.Settings{config.String("shop.currency", "SHOP_CURRENCY", "EUR")},
 		Migrations: migrations.FS,    // embedded goose SQL
 		Assets:     assets.FS,        // embedded static files, served at /assets
 		Routes:     routes.Register,  // func(rt *govibe.Runtime, r chi.Router) error
