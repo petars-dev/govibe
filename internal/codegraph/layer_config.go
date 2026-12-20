@@ -304,7 +304,9 @@ func (cx *configIndex) resolveKeys(path string, keyToGo map[string]string, field
 
 // configFields maps the Go fields of the application's `Config` struct (the
 // struct named Config in the package named config) to their yaml keys, from the
-// yaml struct tags: "Server.Port" -> "server.port".
+// yaml struct tags: "Server.Port" -> "server.port". A struct bound to one section
+// of the file (`cfg.Unmarshal("shop", &out)` in that package, as `govibe make
+// config` writes it) maps below that section: "Server.Port" -> "shop.server.port".
 func configFields(ci *codeIndex) (goToKey, keyToGo map[string]string, groups map[string]bool) {
 	goToKey, keyToGo, groups = map[string]string{}, map[string]string{}, map[string]bool{}
 	dirs := ci.pkgNamed("config")
@@ -341,10 +343,34 @@ func configFields(ci *codeIndex) (goToKey, keyToGo map[string]string, groups map
 				}
 			}
 		}
-		walk(t.fields, "", "", 0)
+		prefix := ""
+		if s := configSection(ci, d); s != "" {
+			prefix = s + "."
+			groups[s] = true
+		}
+		walk(t.fields, "", prefix, 0)
 		break
 	}
 	return goToKey, keyToGo, groups
+}
+
+// configSection is the section of the settings file the config package in dir
+// decodes its struct from: the key of its one `Unmarshal` call with a literal key.
+// "" when it has none, or several different ones (the struct is then taken to
+// mirror the whole file).
+func configSection(ci *codeIndex, dir string) string {
+	section := ""
+	for _, call := range ci.cfgCalls {
+		if call.dir != dir || call.callee != "Unmarshal" {
+			continue
+		}
+		key := strings.TrimSuffix(call.key, ".*")
+		if key == "" || (section != "" && section != key) {
+			return ""
+		}
+		section = key
+	}
+	return section
 }
 
 type configLayer struct{}

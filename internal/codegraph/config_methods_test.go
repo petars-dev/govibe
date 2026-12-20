@@ -86,3 +86,77 @@ func Limits(cfg config.Config) error {
 		}
 	}
 }
+
+// The struct `govibe make config` writes binds one section of env.yml (Load calls
+// cfg.Unmarshal("<section>", &out)): its fields are keys below that section, not
+// top-level ones, so reading them is neither undeclared nor leaves them unused.
+func TestConfigStructBoundToSection(t *testing.T) {
+	root := t.TempDir()
+	writeFile(t, root, "go.mod", "module example.com/mini\n\ngo 1.25\n")
+	writeFile(t, root, "env.yml", `env: ${APP_ENV:local}
+items_api:
+  page_size: ${ITEMS_PAGE_SIZE:20}
+  smtp:
+    host: ${SMTP_HOST:localhost}
+`)
+	writeFile(t, root, "config/config.go", `package config
+
+// Loaded is the loaded configuration.
+type Loaded interface {
+	Get(path string) (any, bool)
+	Unmarshal(path string, v any) error
+}
+
+// Config is the "items_api" section of env.yml.
+type Config struct {
+	PageSize int `+"`yaml:\"page_size\"`"+`
+	Smtp     struct {
+		Host string `+"`yaml:\"host\"`"+`
+	} `+"`yaml:\"smtp\"`"+`
+}
+
+// Load reads the section.
+func Load(cfg Loaded) (Config, error) {
+	var out Config
+	if _, ok := cfg.Get("items_api"); !ok {
+		return out, nil
+	}
+	err := cfg.Unmarshal("items_api", &out)
+	return out, err
+}
+`)
+	writeFile(t, root, "items/items.go", `package items
+
+import "example.com/mini/config"
+
+// PageSize reads a field of the section.
+func PageSize(cfg config.Config) int { return cfg.PageSize }
+
+// Host reads a nested field of the section.
+func Host(cfg config.Config) string { return cfg.Smtp.Host }
+`)
+
+	h, _ := openStore(t)
+	if _, err := New(h.QuadStore, Options{Root: root}).Run(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	m, err := Load(context.Background(), h.QuadStore)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := byRule(m)["config.undeclared"]; len(got) != 0 {
+		t.Errorf("fields of a section-bound struct reported undeclared: %v", got)
+	}
+	f := facts{storedLabel(t, h, "config")}
+	for _, want := range [][2]string{
+		{"func:items.PageSize", "cfg:items_api.page_size"},
+		{"func:items.Host", "cfg:items_api.smtp.host"},
+	} {
+		if !f.has(want[0], "uses_config", iri(want[1])) {
+			t.Errorf("missing %s uses_config %s", want[0], want[1])
+		}
+	}
+	if got := f.one(t, "cfg:items_api.smtp.host", "field"); got != str("Config.Smtp.Host") {
+		t.Errorf("items_api.smtp.host field = %v, want Config.Smtp.Host", got)
+	}
+}

@@ -10,7 +10,7 @@ the settings in `config/defaults.yml`). Everything under `internal/` can change 
 - **From `v1.0.0`**, the public surface changes only with a major version; a minor adds, a patch fixes.
 - **One version.** The tool and the library are released together and must match: `go.mod` pins both (`require` and `tool`), `govibe doctor` warns
   when they differ, and a global `govibe` of another version hands its commands to the pinned one.
-- **Dependencies.** The Go version a generated app gets is the framework's own (`go 1.25.0`); the tools it pins (templ, air) are the versions this
+- **Dependencies.** The Go version a generated app gets is the framework's own (`go 1.26.0`); the tools it pins (templ, air) are the versions this
   release tested; htmx is served by the framework and its version is per release.
 - **Releases** are git tags on `main`, each with a section below and a GitHub release that carries it. The `ci` workflow checks the API against the
   last tag with `gorelease` before a release is cut.
@@ -27,7 +27,12 @@ the settings in `config/defaults.yml`). Everything under `internal/` can change 
    crossed are printed. `--dry-run` shows the plan first.
 
 ## Unreleased
-- Nothing yet.
+- **Go 1.26 or newer.** `go tool govibe check` exited on Go 1.27 with `internal error: package "embed" without types was imported from ...`:
+  golang.org/x/tools before v0.50 cannot read Go 1.27's export data. The framework now requires x/tools v0.52.0, which needs Go 1.26, so the
+  framework's `go` line (and the one `govibe new` writes) is `1.26.0`. To do: bump as usual; `go mod tidy` raises the app's `go` line to `1.26.0`.
+- `govibe doctor` and the demo's `prod_test.go` no longer fail an app that links the dev tools' libraries itself (the MCP SDK, goldmark, chroma,
+  x/tools, cayley): they check govibe's dev packages only. The framework's own keystone still checks the libraries. Nothing to do; an app started
+  from the demo may take the narrower regex from `examples/hello/prod_test.go`.
 
 ## v0.1.1
 - The scheduler's fake clock no longer polls for a finished run between timers: the runner wakes it. Tests that advance a `govibetest` clock over
