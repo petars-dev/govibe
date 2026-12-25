@@ -28,19 +28,16 @@ go tool govibe make page about                       # a templ page, its control
 go tool govibe make resource order                   # migration, store, service, JSON controller, GET /api/orders and /api/orders/{id}, docs
 go tool govibe make command items:prune --schedule "0 3 * * *" --short "Delete archived items"   # body, declaration, doc line, a test on the fake clock
 go tool govibe make action notify | service billing | store invoice | migration add_status --table invoices | middleware rate-limit
-go tool govibe make config                           # a typed struct for the "<app>" section of env.yml
+go tool govibe make config                           # a typed struct for the app section of App.Settings
 go tool govibe make spec payments                    # a spec with the required sections
 ```
 
 ## The declaration
 ```go
-//go:embed env.yml
-var configFS embed.FS
-
 func newApp() govibe.App {
 	return govibe.App{
 		Name:       "shop",
-		Config:     configFS,         // env.yml, layered over the framework's defaults
+		Settings: config.Settings{config.String("shop.currency", "SHOP_CURRENCY", "EUR")},
 		Migrations: migrations.FS,    // embedded goose SQL
 		Assets:     assets.FS,        // embedded static files, served at /assets
 		Routes:     routes.Register,  // func(rt *govibe.Runtime, r chi.Router) error

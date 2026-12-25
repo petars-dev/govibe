@@ -30,6 +30,9 @@ the settings in `config/defaults.yml`). Everything under `internal/` can change 
 No further changes yet.
 
 ## v0.2.0
+- The embedded documentation now covers external configuration. The generated app and its checks support a clean checkout without env.yml.
+
+## v0.1.3
 - New apps read optional external `env.yml` beside the executable. Use `--config FILE` before the command to select another file.
   Nonempty environment variables override literal YAML values. Declare app keys and defaults in `App.Settings` using
   `config.Settings`, for example `config.String("shop.currency", "SHOP_CURRENCY", "EUR")`. See GoVibe Configuration.

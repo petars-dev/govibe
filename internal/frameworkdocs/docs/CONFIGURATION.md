@@ -1,18 +1,41 @@
 # GoVibe Configuration
 
-## Where settings live
-- The framework's own settings and their defaults are in `config/defaults.yml`, embedded in the `config` package.
-- An application's settings are in `env.yml` in its project root, embedded by `main.go` (`//go:embed env.yml`) and handed over as `App.Config`.
-- There is no override file and no second location: the file in the project root is embedded at build time, and the environment is the only
-  deploy-time input.
+## Declaring settings
 
-## Layering and placeholders
-- Layers, lowest first: the framework defaults, then the application's `env.yml`. The application's value wins; maps merge deeply, lists are
-  replaced, unknown keys are allowed.
-- A value is a literal or a `${ENV:default}` placeholder, resolved from the process environment: `port: ${PORT:8080}`. A quoted placeholder
-  stays a string (`"${VERSION:1.10}"`); an unquoted one is typed as YAML types the result.
-- `config.Load` returns a value (`config.Config`); nothing is global. The framework's typed keys are fields (`cfg.Server.Port`); an application's own
-  keys are read with `rt.Config.Get("shop.currency")` and `rt.Config.Unmarshal("shop", &cfg)`.
+Declare application settings in Go. Import `github.com/petars-dev/govibe/config` and set
+the following field on `govibe.App`.
+
+```go
+Settings: config.Settings{
+    config.String("shop.currency", "SHOP_CURRENCY", "EUR"),
+    config.Int("shop.page_size", "SHOP_PAGE_SIZE", 20),
+    config.Bool("shop.enabled", "SHOP_ENABLED", true),
+    config.RequiredString("shop.api_key", "SHOP_API_KEY"),
+},
+```
+
+The framework supplies its own declarations from its embedded `config/defaults.yml`. Each boot starts with defaults,
+applies optional external YAML, then applies nonempty environment variables. No shell setup is required.
+For example, the following file sets the currency to USD unless SHOP_CURRENCY is set to a nonempty value.
+
+```yaml
+server:
+  port: "9000"
+shop:
+  currency: USD
+  api_key: "example-only"
+```
+
+A built app reads `env.yml` beside its executable. A dev build also checks the project root if the
+file is absent beside the executable. For another file, use `./shop --config /etc/shop/settings.yml serve`
+or set `App.ConfigFile`. Explicit files must exist. With plain `go run .` the executable is temporary,
+so use `go run . --config env.yml` or `make dev`. Restart after changing values. Rebuild after changing declarations.
+
+YAML contains literal scalars. Quote strings like "001". Use String, Bool, Int or Float64 for typed defaults.
+RequiredString rejects a missing or empty value at startup. Help and offline inspection can run without secrets.
+Unknown keys, duplicate declarations and invalid types fail startup. Keep deployment files out of version control.
+Read settings with `rt.Config.String("shop.currency")`, `rt.Config.Get("shop.page_size")` or
+`rt.Config.Unmarshal("shop", &cfg)`. Tests can call `settings.Resolve(reader)`.
 
 ## The framework's keys
 | Key | Environment | Default | Meaning |

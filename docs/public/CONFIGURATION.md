@@ -14,7 +14,7 @@ Settings: config.Settings{
 },
 ```
 
-The framework supplies its own declarations from its internal defaults. Each boot starts with defaults,
+The framework supplies its own declarations from its embedded `config/defaults.yml`. Each boot starts with defaults,
 applies optional external YAML, then applies nonempty environment variables. No shell setup is required.
 For example, the following file sets the currency to USD unless SHOP_CURRENCY is set to a nonempty value.
 

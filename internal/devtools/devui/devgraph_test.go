@@ -128,15 +128,11 @@ func TestDevGraphReindexReportsFailedLayers(t *testing.T) {
 			errs[l.Name] = l.Error
 		}
 	}
-	for _, name := range []string{"code", "templates", "mcp", "docs"} {
+	// App.Settings can declare keys even without env.yml, so config also needs the code index.
+	for _, name := range []string{"code", "templates", "mcp", "docs", "config"} {
 		if !strings.Contains(errs[name], "go.mod") {
 			t.Errorf("layer %s error = %q, want one naming go.mod (all: %v)", name, errs[name], errs)
 		}
-	}
-	// With no settings file the config layer has nothing to read: it says so (skipped)
-	// instead of failing on the code index it never needed.
-	if errs["config"] != "" {
-		t.Errorf("config layer failed: %v", errs["config"])
 	}
 }
 

@@ -4,7 +4,7 @@ The framework's reference app. It is an ordinary GoVibe application: a module of
 framework (`github.com/petars-dev/govibe`) and contains only application code. Every new app starts as a copy of it.
 
 ## What it declares
-`main.go` hands the framework what the app contributes and the framework runs it: the settings in `env.yml` (embedded),
+`main.go` hands the framework what the app contributes and the framework runs it: the settings declared in Go (optional overrides in `env.yml`),
 the migrations in `storage/migrations` (embedded), the static files in `assets` (embedded) and the routes in
 `routes/routes.go`. `main.go` never boots anything itself.
 

@@ -97,7 +97,25 @@ func TestGeneratedCodeBuildsAndPassesTheGate(t *testing.T) {
 	logrus.SetLevel(logrus.PanicLevel)
 	root := generated(t, "v0.1.0")
 	buildable(t, root)
-	os.WriteFile(filepath.Join(root, "env.yml"), []byte("shop:\n  greeting: ${GREETING:Hello}\n  page_size: ${PAGE_SIZE:20}\n"), 0o644)
+	// Generate from Go declarations even on a clean checkout without env.yml.
+	if err := os.Remove(filepath.Join(root, "env.yml")); err != nil {
+		t.Fatal(err)
+	}
+	mainPath := filepath.Join(root, "main.go")
+	src, err := os.ReadFile(mainPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wiring := strings.Replace(string(src), "import (", `import (
+	settings "github.com/petars-dev/govibe/config"`, 1)
+	wiring = strings.Replace(wiring, "return govibe.App{", `return govibe.App{
+		Settings: settings.Settings{
+			settings.String("shop.greeting", "GREETING", "Hello"),
+			settings.Int("shop.page_size", "PAGE_SIZE", 20),
+		},`, 1)
+	if err := os.WriteFile(mainPath, []byte(wiring), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	templ := templBinary()
 	runTempl := func(ctx context.Context, dir string, out, errOut io.Writer, args ...string) error {
 		c := exec.Command(templ, "generate")
@@ -128,7 +146,20 @@ func TestGeneratedCodeBuildsAndPassesTheGate(t *testing.T) {
 			t.Fatalf("make %s %s: %v\n%s", m.kind, m.name, err, out.String())
 		}
 	}
-	goIn(t, root, "build", "./...")
+	bin := filepath.Join(t.TempDir(), "shop")
+	goIn(t, root, "build", "-o", bin, ".")
+	for _, value := range []string{"12", "invalid"} {
+		if err := os.WriteFile(filepath.Join(filepath.Dir(bin), "env.yml"), []byte("shop: {page_size: "+value+"}"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		cmd := exec.Command(bin, "routes")
+		cmd.Dir = root
+		cmd.Env = append(os.Environ(), "PAGE_SIZE=")
+		output, err := cmd.CombinedOutput()
+		if value == "12" && err != nil || value == "invalid" && (err == nil || !bytes.Contains(output, []byte("shop.page_size"))) {
+			t.Fatalf("page_size %s: %v\n%s", value, err, output)
+		}
+	}
 	goIn(t, root, "build", "-tags", "govibe_dev", "./...")
 	goIn(t, root, "vet", "./...")
 	test := goIn(t, root, "test", "./...")
@@ -141,7 +172,7 @@ func TestGeneratedCodeBuildsAndPassesTheGate(t *testing.T) {
 	t.Setenv("GOWORK", "off")
 	t.Setenv("GOFLAGS", "-mod=mod")
 	var out bytes.Buffer
-	err := runCheck(context.Background(), checkOptions{root: root, failOn: "info", format: "text"}, &out, &out)
+	err = runCheck(context.Background(), checkOptions{root: root, failOn: "info", format: "text"}, &out, &out)
 	if exitCode(err) != 0 {
 		t.Fatalf("check exit %d: %v\n%s", exitCode(err), err, out.String())
 	}

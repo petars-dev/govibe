@@ -26,10 +26,9 @@ application. (The rules an application follows, and the plan that produced this 
 
 ## Packages
 - `govibe` (the module root, `govibe.go`): the public entry point. `App`, `Runtime`, `Command` and `RunFunc` are aliases of the
-  kernel's types; `Main` and `Run` run an app. The app declares what it contributes (`Config`, `Migrations`, `Assets`, `Routes`,
+  kernel's types; `Main` and `Run` run an app. The app declares what it contributes (`Settings`, `ConfigFile`, legacy `Config`, `Migrations`, `Assets`, `Routes`,
   `Commands`, `Shutdown`, `DevTools`, all optional); the framework runs it. `Dev`, `DevTool` and `DevToolFunc` are what `DevTools` works with.
-- `config`: the layered loader. `config.Load(fs)` merges the framework defaults (`config/defaults.yml`, embedded here) under the
-  app's `env.yml`, resolves `${ENV:default}` placeholders from the process environment, and returns a `Config` value (no globals).
+- `config` resolves typed declarations, external YAML and environment variables at boot.
 - `web`: what an app's controllers and views share with the framework: the vendored htmx 2.0 build served at
   `/_govibe/static/htmx.min.js` and the `web.HTMXScript()` tag that loads it, `web.IfDev` (renders its children only when the dev
   tools are mounted, so a production page links to no `/dev` path), and the `RequestLogger` and `DevNoCache` middleware.
@@ -69,7 +68,7 @@ application. (The rules an application follows, and the plan that produced this 
 
 ## Boot sequence (`internal/kernel`)
 One path for `main`, `serve`, the read-only commands and tests (`kernel.Build`):
-1. Load the configuration once: the framework defaults, then the app's `env.yml`.
+1. Load the configuration once: the framework defaults, then the app's settings, external YAML and environment overrides.
 2. Set up logging (logrus).
 3. Open one database pool if a DSN is set, and run the app's migrations with the configured dialect.
 4. Build the chi router: RequestID, RealIP, Recoverer and the request logger; the dev marker (`web.MarkDev`) when the dev tools will be
@@ -108,9 +107,9 @@ registered it), `schedule list|run`, `version`, `inspect --json` (the routes, th
 3) controller renders a templ page or returns JSON
 
 ## Configuration
-- Layered, loaded once per boot (`config.Load`, no globals): the framework defaults in `config/defaults.yml`, then the app's `env.yml`
-  in its project root (embedded by its `main.go`; its file wins, maps merge deeply, lists are replaced, unknown keys are allowed).
-  Values are `${ENV:default}` placeholders resolved from the process environment; a quoted placeholder keeps its value a string.
+- Declare app keys using `App.Settings` (config.Settings). The kernel reads optional external env.yml beside the executable,
+  or an explicit App.ConfigFile or --config path. Dev builds fall back to the project root. Nonempty environment variables
+  take precedence. Explicit App.Config filesystems retain the legacy config.Load behavior.
 - Typed access via the `config.Config` the runtime carries (`rt.Config`), or dynamic via `rt.Config.Unmarshal` / `rt.Config.Get` for
   the app's own keys.
 - `root` (`GOVIBE_ROOT`) is the application's root directory: the dev assets directory and the graph store resolve against it, not
@@ -222,7 +221,7 @@ and says what is wrong with a project before it costs time.
   it), `middleware` and its test (chi wants `Use` before any route, so the snippet is printed, not inserted at the marker), `command` (noun:verb reads
   as VerbNoun; the body in the commands package, the declaration at the marker, the doc line; `--schedule` is validated by `scheduler.Parse`, and a
   test on the fake clock advances to the first due time computed from the spec), `config` (a struct for the app's own section of `env.yml`,
-  nested maps as nested structs, types from the placeholders' defaults, with a `Load(cfg)` whose receiver name the config layer recognises as a
+  nested maps as nested structs, types from literal Go declarations in the app root or config package, falling back to YAML for legacy apps, with a `Load(cfg)` whose receiver name the config layer recognises as a
   read) and `spec` (the sections of `rules.SpecSections`). Names may be written as `order`, `rate-limit`, `rateLimit` or `RateLimit`.
 - **`govibe upgrade`** (`scaffold.PlanUpgrade`, `Upgrade.Apply`): after `go get` of a new framework version, each managed file is rendered for the
   version `go.mod` pins (`v0.0.0` when a `replace` points at a checkout) and compared with the file on disk and with the hash the manifest recorded.
